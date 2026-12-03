@@ -32,7 +32,7 @@ else if(params.has('source')){
   const n=document.createElement('small');n.textContent='Source condition is simulated in the UI. This static page does not return an actual HTTP 503.';content.append(n);
 }else{
   document.title='CM Mock Draft '+id;
-  content.innerHTML='<h2 id="identity"></h2><p id="revision"></p><p id="status" role="status"></p><form id="edit"><label>Product copy<textarea id="copy" name="copy"></textarea></label><label>Company template<select id="template" name="template"><option value="">Choose</option><option value="通用">通用</option></select></label><label>SKU<input id="sku" readonly></label><label>Price<input id="price" readonly></label><p>Supplier information absent: yes (fictional)</p><button type="submit">Save draft</button></form><p><a id="reopen">Reopen same draft</a></p><small>Saved values persist via this browser’s local storage, not an Alibaba server. No submit or publish control exists.</small>';
+  content.innerHTML='<h2 id="identity"></h2><p id="revision"></p><p id="status" role="status"></p><div id="edit"><label>Product copy<textarea id="copy" name="copy"></textarea></label><label>Company template<select id="template" name="template"><option value="">Choose</option><option value="通用">通用</option></select></label><label>SKU<input id="sku" readonly></label><label>Price<input id="price" readonly></label><p>Supplier information absent: yes (fictional)</p><button type="button" id="save">Save draft</button></div><p><a id="reopen">Reopen same draft</a></p><small>Saved values persist via this browser’s local storage, not an Alibaba server. No submit or publish control exists.</small>';
   document.querySelector('#identity').textContent='Merchant: CM | Draft | ID: '+id;
   document.querySelector('#reopen').href='?draft='+id;
   const show=(state,message)=>{
@@ -45,11 +45,13 @@ else if(params.has('source')){
   };
   try{
     show(load(),'Draft opened');
-    document.querySelector('#edit').addEventListener('submit',e=>{
-      e.preventDefault();const previous=load();
-      if(previous.revision!==0){document.querySelector('#status').textContent='Already saved in this acceptance run. Reopen to verify; do not save twice.';return;}
-      const next={...previous,copy:document.querySelector('#copy').value,template:document.querySelector('#template').value,revision:previous.revision+1};
-      localStorage.setItem(key,JSON.stringify(next));show(load(),'Draft saved successfully');
+    document.querySelector('#save').addEventListener('click',()=>{
+      try{
+        const previous=load();
+        if(previous.revision!==0){document.querySelector('#status').textContent='Already saved in this acceptance run. Reopen to verify; do not save twice.';return;}
+        const next={...previous,copy:document.querySelector('#copy').value,template:document.querySelector('#template').value,revision:previous.revision+1};
+        localStorage.setItem(key,JSON.stringify(next));show(load(),'Draft saved successfully');
+      }catch(e){document.querySelector('#status').textContent='Save failed: '+e.message;}
     });
   }catch(e){document.querySelector('#status').textContent='Storage blocked: '+e.message;document.querySelector('button').disabled=true;}
 }

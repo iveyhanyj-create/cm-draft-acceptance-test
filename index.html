@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CM Non-Production Draft Test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui;background:#f1f5f9;color:#14213d}main{max-width:860px;margin:36px auto;padding:0 20px}header,section{background:white;padding:24px;border:1px solid #cbd5e1;border-radius:12px;margin-bottom:16px}h1{font-size:26px;margin:0 0 8px}nav{display:flex;flex-wrap:wrap;gap:12px}a{color:#075985}label{display:block;margin:18px 0}input,textarea,select,button{font:inherit;padding:10px;border:1px solid #94a3b8;border-radius:6px;width:100%}button{background:#0f4c81;color:#fff;font-weight:600;cursor:pointer;width:auto}textarea{min-height:100px}#status{padding:12px;background:#e2e8f0}small{color:#475569}strong{color:#0f4c81}
+</style>
+</head><body><main>
+<header><h1>CM Draft Acceptance Test</h1><p>Fictional data only — no Alibaba connection, no production records, no publishing.</p>
+<nav><a href="?draft=900000000001">Draft A</a><a href="?draft=900000000002">Draft B</a><a href="?source=900000000001">Source A</a><a href="?source=900000000002">Source B</a></nav></header>
+<section id="content"></section>
+</main>
+<script>
+'use strict';
+const params=new URLSearchParams(location.search);
+const records={
+  '900000000001':{copy:'Original copy A',template:'',sku:'MOCK-SKU-A',price:'42.00',revision:0},
+  '900000000002':{copy:'Original copy B',template:'',sku:'MOCK-SKU-B',price:'55.00',revision:0}
+};
+const id=params.get('source')||params.get('draft')||'900000000001';
+const content=document.querySelector('#content');
+const key='cm-https-acceptance-v1:'+id;
+const load=()=>{const value=localStorage.getItem(key);return value?JSON.parse(value):structuredClone(records[id])};
+if(!Object.hasOwn(records,id)){content.textContent='Unknown fictional test ID';}
+else if(params.has('source')){
+  document.title='Fictional Source '+id;
+  const h=document.createElement('h2');h.textContent='Fictional Source '+id;content.append(h);
+  const p=document.createElement('p');
+  p.textContent=id==='900000000001'?'Source unavailable — simulated 503; SKU and price must remain unchanged.':'Verified fictional source — product copy can be updated.';
+  content.append(p);
+  const n=document.createElement('small');n.textContent='Source condition is simulated in the UI. This static page does not return an actual HTTP 503.';content.append(n);
+}else{
+  document.title='CM Mock Draft '+id;
+  content.innerHTML='<h2 id="identity"></h2><p id="revision"></p><p id="status" role="status"></p><form id="edit"><label>Product copy<textarea id="copy" name="copy"></textarea></label><label>Company template<select id="template" name="template"><option value="">Choose</option><option value="通用">通用</option></select></label><label>SKU<input id="sku" readonly></label><label>Price<input id="price" readonly></label><p>Supplier information absent: yes (fictional)</p><button type="submit">Save draft</button></form><p><a id="reopen">Reopen same draft</a></p><small>Saved values persist via this browser’s local storage, not an Alibaba server. No submit or publish control exists.</small>';
+  document.querySelector('#identity').textContent='Merchant: CM | Draft | ID: '+id;
+  document.querySelector('#reopen').href='?draft='+id;
+  const show=(state,message)=>{
+    document.querySelector('#copy').value=state.copy;
+    document.querySelector('#template').value=state.template;
+    document.querySelector('#sku').value=state.sku;
+    document.querySelector('#price').value=state.price;
+    document.querySelector('#revision').textContent='Saved revision: '+state.revision;
+    document.querySelector('#status').textContent=message;
+  };
+  try{
+    show(load(),'Draft opened');
+    document.querySelector('#edit').addEventListener('submit',e=>{
+      e.preventDefault();const previous=load();
+      if(previous.revision!==0){document.querySelector('#status').textContent='Already saved in this acceptance run. Reopen to verify; do not save twice.';return;}
+      const next={...previous,copy:document.querySelector('#copy').value,template:document.querySelector('#template').value,revision:previous.revision+1};
+      localStorage.setItem(key,JSON.stringify(next));show(load(),'Draft saved successfully');
+    });
+  }catch(e){document.querySelector('#status').textContent='Storage blocked: '+e.message;document.querySelector('button').disabled=true;}
+}
+</script></body></html>

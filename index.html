@@ -14,13 +14,17 @@
 <script>
 'use strict';
 const params=new URLSearchParams(location.search);
+const run=params.get('run')||'';
+if(run&&!/^[a-z0-9-]{1,32}$/.test(run))throw new Error('Invalid fictional test run');
+const runSuffix=run?'&run='+encodeURIComponent(run):'';
+for(const link of document.querySelectorAll('nav a'))link.href=link.getAttribute('href')+runSuffix;
 const records={
   '900000000001':{copy:'Original copy A',template:'',sku:'MOCK-SKU-A',price:'42.00',revision:0},
   '900000000002':{copy:'Original copy B',template:'',sku:'MOCK-SKU-B',price:'55.00',revision:0}
 };
 const id=params.get('source')||params.get('draft')||'900000000001';
 const content=document.querySelector('#content');
-const key='cm-https-acceptance-v1:'+id;
+const key='cm-https-acceptance-v1:'+(run?run+':':'')+id;
 const load=()=>{const value=localStorage.getItem(key);return value?JSON.parse(value):structuredClone(records[id])};
 if(!Object.hasOwn(records,id)){content.textContent='Unknown fictional test ID';}
 else if(params.has('source')){
@@ -34,7 +38,7 @@ else if(params.has('source')){
   document.title='CM Mock Draft '+id;
   content.innerHTML='<h2 id="identity"></h2><p id="revision"></p><p id="status" role="status"></p><div id="edit"><label>Product copy<textarea id="copy" name="copy"></textarea></label><label>Company template<select id="template" name="template"><option value="">Choose</option><option value="通用">通用</option></select></label><label>SKU<input id="sku" readonly></label><label>Price<input id="price" readonly></label><p>Supplier information absent: yes (fictional)</p><button type="button" id="save">Save draft</button></div><p><a id="reopen">Reopen same draft</a></p><small>Saved values persist via this browser’s local storage, not an Alibaba server. No submit or publish control exists.</small>';
   document.querySelector('#identity').textContent='Merchant: CM | Draft | ID: '+id;
-  document.querySelector('#reopen').href='?draft='+id;
+  document.querySelector('#reopen').href='?draft='+id+runSuffix;
   const show=(state,message)=>{
     document.querySelector('#copy').value=state.copy;
     document.querySelector('#template').value=state.template;
